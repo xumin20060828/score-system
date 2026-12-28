@@ -1,0 +1,132 @@
+<template>
+  <div class="page">
+    <div class="card">
+      <div class="toolbar">
+        <select v-model="courseId" @change="load">
+          <option value="">全部课程</option>
+          <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.courseName }}</option>
+        </select>
+        <select v-model="classId" @change="load">
+          <option value="">全部班级</option>
+          <option v-for="cl in classes" :key="cl.id" :value="cl.id">{{ cl.className }}</option>
+        </select>
+        <input v-model="keyword" placeholder="姓名 / 学号" @keyup.enter="load" />
+        <button class="btn" @click="load">查询</button>
+      </div>
+
+      <div class="stat-grid" v-if="courseId && stat.total">
+        <div class="stat-item"><div class="num">{{ stat.total }}</div><div class="label">参评人数</div></div>
+        <div class="stat-item"><div class="num">{{ stat.avgScore }}</div><div class="label">平均分</div></div>
+        <div class="stat-item"><div class="num">{{ stat.maxScore }}</div><div class="label">最高分</div></div>
+        <div class="stat-item"><div class="num">{{ stat.minScore }}</div><div class="label">最低分</div></div>
+        <div class="stat-item"><div class="num">{{ stat.passRate }}%</div><div class="label">及格率</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <button class="btn secondary" @click="openAdd">录入成绩</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>学号</th><th>姓名</th><th>班级</th><th>课程</th><th>学期</th><th>成绩</th><th>考核类型</th><th>备注</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="s in list" :key="s.id">
+            <td>{{ s.studentNo }}</td>
+            <td>{{ s.studentName }}</td>
+            <td>{{ s.className }}</td>
+            <td>{{ s.courseName }}</td>
+            <td>{{ s.term }}</td>
+            <td>{{ s.score }}</td>
+            <td>{{ s.examType }}</td>
+            <td>{{ s.remark || '-' }}</td>
+            <td>
+              <button class="btn secondary" @click="openEdit(s)">编辑</button>
+              <button class="btn danger" @click="onDelete(s.id)">删除</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card" v-if="dialog">
+      <div class="toolbar">
+        <select v-model="form.courseId">
+          <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.courseName }}</option>
+        </select>
+        <select v-model="form.studentId">
+          <option v-for="u in students" :key="u.id" :value="u.id">{{ u.realName }}（{{ u.studentNo }}）</option>
+        </select>
+        <input v-model.number="form.score" placeholder="成绩 0~100" />
+        <input v-model="form.examType" placeholder="考核类型" />
+        <input v-model="form.remark" placeholder="备注" />
+      </div>
+      <div class="toolbar">
+        <button class="btn" @click="onSave">保存</button>
+        <button class="btn secondary" @click="dialog = false">取消</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import request from '../../api/request'
+
+const list = ref([])
+const courses = ref([])
+const classes = ref([])
+const students = ref([])
+const courseId = ref('')
+const classId = ref('')
+const keyword = ref('')
+const stat = ref({})
+const dialog = ref(false)
+const form = ref({ id: null, courseId: null, studentId: null, score: null, examType: '期末考试', remark: '' })
+
+const load = async () => {
+  const params = { courseId: courseId.value || null, classId: classId.value || null, keyword: keyword.value, page: 1, size: 100 }
+  const res = await request.get('/scores', { params })
+  list.value = res.data.records
+  if (courseId.value) {
+    const s = await request.get('/scores/stat/' + courseId.value)
+    stat.value = s.data
+  } else {
+    stat.value = {}
+  }
+}
+
+const loadBase = async () => {
+  const [c, cl, st] = await Promise.all([
+    request.get('/courses', { params: { page: 1, size: 100 } }),
+    request.get('/classes'),
+    request.get('/users', { params: { role: 'STUDENT', page: 1, size: 200 } })
+  ])
+  courses.value = c.data.records
+  classes.value = cl.data
+  students.value = st.data.records
+}
+
+const openAdd = () => {
+  form.value = { id: null, courseId: courses.value[0]?.id, studentId: students.value[0]?.id, score: null, examType: '期末考试', remark: '' }
+  dialog.value = true
+}
+const openEdit = s => {
+  form.value = { id: s.id, courseId: s.courseId, studentId: s.studentId, score: s.score, examType: s.examType, remark: s.remark }
+  dialog.value = true
+}
+const onSave = async () => {
+  if (form.value.id) await request.put('/scores', form.value)
+  else await request.post('/scores', form.value)
+  dialog.value = false
+  load()
+}
+const onDelete = async id => {
+  if (confirm('确认删除该成绩记录？')) {
+    await request.delete('/scores/' + id)
+    load()
+  }
+}
+onMounted(() => { loadBase(); load() })
+</script>
