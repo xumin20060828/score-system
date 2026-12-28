@@ -1,0 +1,23 @@
+# Java
+target/
+*.class
+*.jar
+!.mvn/wrapper/*.jar
+
+# Node
+node_modules/
+dist/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# 日志
+logs/
+*.log
+
+# 辅助脚本与报告截图源文件（截图已内嵌进报告 docx）
+gen_report*.py
+screenshots/
+*.zip
