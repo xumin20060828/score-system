@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.scoresystem.mapper.ScoreMapper">
+
+    <resultMap id="scoreMap" type="com.example.scoresystem.entity.Score">
+        <id column="id" property="id"/>
+        <result column="student_id" property="studentId"/>
+        <result column="course_id" property="courseId"/>
+        <result column="score" property="score"/>
+        <result column="exam_type" property="examType"/>
+        <result column="remark" property="remark"/>
+        <result column="student_name" property="studentName"/>
+        <result column="student_no" property="studentNo"/>
+        <result column="course_name" property="courseName"/>
+        <result column="course_code" property="courseCode"/>
+        <result column="class_name" property="className"/>
+        <result column="term" property="term"/>
+    </resultMap>
+
+    <sql id="baseSelect">
+        SELECT s.id, s.student_id, s.course_id, s.score, s.exam_type, s.remark,
+               u.real_name AS student_name, u.student_no,
+               c.course_name, c.course_code, c.term,
+               cl.class_name
+        FROM score s
+        LEFT JOIN sys_user u ON s.student_id = u.id
+        LEFT JOIN course c ON s.course_id = c.id
+        LEFT JOIN class_info cl ON u.class_id = cl.id
+    </sql>
+
+    <select id="selectList" resultMap="scoreMap">
+        <include refid="baseSelect"/>
+        <where>
+            <if test="courseId != null">AND s.course_id = #{courseId}</if>
+            <if test="classId != null">AND u.class_id = #{classId}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (u.real_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.student_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY cl.id, c.id, u.id
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countList" resultType="long">
+        SELECT COUNT(*) FROM score s
+        LEFT JOIN sys_user u ON s.student_id = u.id
+        <where>
+            <if test="courseId != null">AND s.course_id = #{courseId}</if>
+            <if test="classId != null">AND u.class_id = #{classId}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (u.real_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.student_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <select id="selectByStudent" resultMap="scoreMap">
+        <include refid="baseSelect"/>
+        WHERE s.student_id = #{studentId}
+        ORDER BY c.term, c.id
+    </select>
+
+    <select id="selectById" resultMap="scoreMap">
+        <include refid="baseSelect"/> WHERE s.id = #{id}
+    </select>
+
+    <select id="selectByStudentAndCourse" resultMap="scoreMap">
+        <include refid="baseSelect"/>
+        WHERE s.student_id = #{studentId} AND s.course_id = #{courseId}
+    </select>
+
+    <insert id="insert" parameterType="com.example.scoresystem.entity.Score" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO score (student_id, course_id, score, exam_type, remark)
+        VALUES (#{studentId}, #{courseId}, #{score}, #{examType}, #{remark})
+    </insert>
+
+    <update id="update" parameterType="com.example.scoresystem.entity.Score">
+        UPDATE score
+        <set>
+            <if test="score != null">score = #{score},</if>
+            <if test="examType != null">exam_type = #{examType},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM score WHERE id = #{id}
+    </delete>
+
+    <select id="statByCourse" resultType="java.util.Map">
+        SELECT COUNT(*) AS total,
+               ROUND(AVG(score), 2) AS avgScore,
+               MAX(score) AS maxScore,
+               MIN(score) AS minScore,
+               ROUND(SUM(CASE WHEN score >= 60 THEN 1 ELSE 0 END) / COUNT(*) * 100, 2) AS passRate
+        FROM score WHERE course_id = #{courseId}
+    </select>
+
+    <select id="rankByStudent" resultType="java.util.Map">
+        SELECT s.student_id, u.real_name,
+               ROUND(SUM(s.score * c.credit) / SUM(c.credit), 2) AS weightedAvg,
+               RANK() OVER (ORDER BY SUM(s.score * c.credit) / SUM(c.credit) DESC) AS rankNo
+        FROM score s
+        LEFT JOIN sys_user u ON s.student_id = u.id
+        LEFT JOIN course c ON s.course_id = c.id
+        GROUP BY s.student_id, u.real_name
+        HAVING s.student_id = #{studentId}
+    </select>
+
+</mapper>

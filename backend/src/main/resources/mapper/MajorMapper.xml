@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.scoresystem.mapper.MajorMapper">
+
+    <resultMap id="majorMap" type="com.example.scoresystem.entity.Major">
+        <id column="id" property="id"/>
+        <result column="major_name" property="majorName"/>
+        <result column="department" property="department"/>
+    </resultMap>
+
+    <select id="selectAll" resultMap="majorMap">
+        SELECT id, major_name, department FROM major ORDER BY id
+    </select>
+
+    <select id="selectById" resultMap="majorMap">
+        SELECT id, major_name, department FROM major WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.example.scoresystem.entity.Major" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO major (major_name, department) VALUES (#{majorName}, #{department})
+    </insert>
+
+    <update id="update" parameterType="com.example.scoresystem.entity.Major">
+        UPDATE major
+        <set>
+            <if test="majorName != null">major_name = #{majorName},</if>
+            <if test="department != null">department = #{department},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM major WHERE id = #{id}
+    </delete>
+
+</mapper>

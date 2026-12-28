@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.scoresystem.mapper.ClassMapper">
+
+    <resultMap id="classMap" type="com.example.scoresystem.entity.ClassInfo">
+        <id column="id" property="id"/>
+        <result column="class_name" property="className"/>
+        <result column="major_id" property="majorId"/>
+        <result column="grade" property="grade"/>
+        <result column="major_name" property="majorName"/>
+    </resultMap>
+
+    <select id="selectAll" resultMap="classMap">
+        SELECT c.id, c.class_name, c.major_id, c.grade, m.major_name
+        FROM class_info c
+        LEFT JOIN major m ON c.major_id = m.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (c.class_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR m.major_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY c.id
+    </select>
+
+    <select id="selectById" resultMap="classMap">
+        SELECT c.id, c.class_name, c.major_id, c.grade, m.major_name
+        FROM class_info c LEFT JOIN major m ON c.major_id = m.id
+        WHERE c.id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.example.scoresystem.entity.ClassInfo" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO class_info (class_name, major_id, grade) VALUES (#{className}, #{majorId}, #{grade})
+    </insert>
+
+    <update id="update" parameterType="com.example.scoresystem.entity.ClassInfo">
+        UPDATE class_info
+        <set>
+            <if test="className != null">class_name = #{className},</if>
+            <if test="majorId != null">major_id = #{majorId},</if>
+            <if test="grade != null">grade = #{grade},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM class_info WHERE id = #{id}
+    </delete>
+
+</mapper>
