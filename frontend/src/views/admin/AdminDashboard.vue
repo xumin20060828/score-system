@@ -70,7 +70,7 @@ import { summarize, distribution, avgByCourse } from '../../utils/score'
 
 const realName = ref(localStorage.getItem('realName'))
 const counts = ref({ student: 0, teacher: 0, course: 0, major: 0, clazz: 0 })
-const summary = ref({ count: 0, avg: null, passRate: null, fail:  })
+const summary = ref({ count: 0, avg: null, passRate: null, fail: 0 })
 const dist = ref({ bands: [], total: 0 })
 const courseAvg = ref([])
 const failList = ref([])
