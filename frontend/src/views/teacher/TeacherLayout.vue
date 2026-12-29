@@ -3,6 +3,7 @@
     <aside class="sidebar">
       <h3 class="logo">成绩管理系统</h3>
       <nav>
+        <router-link to="/teacher/dashboard">数据概览</router-link>
         <router-link to="/teacher/courses">我的课程</router-link>
         <router-link to="/teacher/scores">成绩录入与查询</router-link>
       </nav>

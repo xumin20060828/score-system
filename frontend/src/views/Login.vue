@@ -43,9 +43,9 @@ const onLogin = async () => {
   localStorage.setItem('role', data.role)
   localStorage.setItem('realName', data.realName)
   localStorage.setItem('userId', data.id)
-  if (data.role === 'ADMIN') router.push('/admin/users')
-  else if (data.role === 'TEACHER') router.push('/teacher/courses')
-  else router.push('/student/my')
+  if (data.role === 'ADMIN') router.push('/admin/dashboard')
+  else if (data.role === 'TEACHER') router.push('/teacher/dashboard')
+  else router.push('/student/dashboard')
 }
 </script>
 
