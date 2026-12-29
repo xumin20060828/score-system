@@ -8,6 +8,7 @@
         </select>
         <input v-model="keyword" placeholder="姓名 / 学号" @keyup.enter="load" />
         <button class="btn" @click="load">查询</button>
+        <button class="btn secondary" @click="onExport">导出 CSV</button>
       </div>
 
       <div class="stat-grid" v-if="courseId && stat.total">
@@ -19,21 +20,32 @@
       </div>
     </div>
 
+    <div class="card" v-if="dist.total">
+      <div class="section-title">当前成绩分段分布</div>
+      <div class="bar-chart">
+        <div class="bar-row" v-for="b in dist.bands" :key="b.key">
+          <div class="bar-label" :title="b.label">{{ b.label }}</div>
+          <div class="bar-track"><div class="bar-fill" :class="bandCls(b.key)" :style="{ width: bandPct(b.count) }"></div></div>
+          <div class="bar-value">{{ b.count }} 人</div>
+        </div>
+      </div>
+    </div>
+
     <div class="card">
       <div class="toolbar">
         <button class="btn secondary" @click="openAdd">录入成绩</button>
       </div>
       <table>
         <thead>
-          <tr><th>学号</th><th>姓名</th><th>班级</th><th>课程</th><th>成绩</th><th>考核类型</th><th>备注</th><th>操作</th></tr>
+          <tr><th>学号</th><th>姓名</th><th>班级</th><th>课程</th><th class="sortable" @click="toggleSort">成绩 {{ sortMark }}</th><th>考核类型</th><th>备注</th><th>操作</th></tr>
         </thead>
         <tbody>
-          <tr v-for="s in list" :key="s.id">
+          <tr v-for="s in displayList" :key="s.id">
             <td>{{ s.studentNo }}</td>
             <td>{{ s.studentName }}</td>
             <td>{{ s.className || '-' }}</td>
             <td>{{ s.courseName }}</td>
-            <td>{{ s.score }}</td>
+            <td><span class="badge" :class="gradeOf(s.score).cls">{{ s.score }}</span></td>
             <td>{{ s.examType }}</td>
             <td>{{ s.remark || '-' }}</td>
             <td>
@@ -67,8 +79,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import request from '../../api/request'
+import { gradeOf, distribution, exportCsv } from '../../utils/score'
 
 const list = ref([])
 const courses = ref([])
@@ -79,6 +92,24 @@ const stat = ref({})
 const dialog = ref(false)
 const dialogCard = ref(null)
 const form = ref({ id: null, courseId: null, studentId: null, score: null, examType: '期末考试', remark: '' })
+const sortDir = ref('')
+
+const sortMark = computed(() => (sortDir.value === 'desc' ? '▼' : sortDir.value === 'asc' ? '▲' : ''))
+
+const displayList = computed(() => {
+  if (!sortDir.value) return list.value
+  const arr = [...list.value]
+  arr.sort((a, b) => sortDir.value === 'asc' ? a.score - b.score : b.score - a.score)
+  return arr
+})
+
+const dist = computed(() => distribution(displayList.value))
+const bandPct = c => dist.value.total ? Math.round((c / dist.value.total) * 100) + '%' : '0%'
+const bandCls = k => ({ excellent: 'fill-green', good: 'fill-green', mid: 'fill-amber', pass: '', fail: 'fill-red' })[k] || ''
+
+const toggleSort = () => {
+  sortDir.value = sortDir.value === '' ? 'desc' : sortDir.value === 'desc' ? 'asc' : ''
+}
 
 const load = async () => {
   const res = await request.get('/scores', { params: { courseId: courseId.value || null, keyword: keyword.value, page: 1, size: 100 } })
@@ -121,6 +152,10 @@ const onDelete = async id => {
     await request.delete('/scores/' + id)
     load()
   }
+}
+const onExport = () => {
+  const rows = displayList.value.map(s => [s.studentNo, s.studentName, s.className || '', s.courseName, s.score, s.examType, s.remark || ''])
+  exportCsv(rows, ['学号', '姓名', '班级', '课程', '成绩', '考核类型', '备注'], '教师成绩表.csv')
 }
 onMounted(() => { loadBase(); load() })
 </script>

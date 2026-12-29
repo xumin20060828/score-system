@@ -18,7 +18,7 @@
             <td>{{ s.courseCode }}</td>
             <td>{{ s.courseName }}</td>
             <td>{{ s.term }}</td>
-            <td :class="scoreClass(s.score)">{{ s.score }}</td>
+            <td><span class="badge" :class="gradeOf(s.score).cls">{{ s.score }}</span></td>
             <td>{{ s.examType }}</td>
             <td>{{ s.remark || '-' }}</td>
           </tr>
@@ -31,11 +31,10 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import request from '../../api/request'
+import { gradeOf } from '../../utils/score'
 
 const list = ref([])
 const rank = ref({})
-
-const scoreClass = score => score < 60 ? 'fail' : ''
 
 const load = async () => {
   const [scoreRes, rankRes] = await Promise.all([
@@ -47,7 +46,3 @@ const load = async () => {
 }
 onMounted(load)
 </script>
-
-<style scoped>
-.fail { color: #dc2626; font-weight: 600; }
-</style>
