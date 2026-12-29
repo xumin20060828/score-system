@@ -45,7 +45,8 @@
       </table>
     </div>
 
-    <div class="card" v-if="dialog">
+    <div class="card" v-if="dialog" ref="dialogCard">
+      <h3 class="dialog-title">{{ form.id ? '修改成绩' : '录入成绩' }}</h3>
       <div class="toolbar">
         <select v-model="form.courseId">
           <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.courseName }}</option>
@@ -66,7 +67,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, nextTick } from 'vue'
 import request from '../../api/request'
 
 const list = ref([])
@@ -76,6 +77,7 @@ const courseId = ref('')
 const keyword = ref('')
 const stat = ref({})
 const dialog = ref(false)
+const dialogCard = ref(null)
 const form = ref({ id: null, courseId: null, studentId: null, score: null, examType: '期末考试', remark: '' })
 
 const load = async () => {
@@ -94,13 +96,19 @@ const loadBase = async () => {
   courses.value = c.data.records
   students.value = st.data.records
 }
+const focusDialog = async () => {
+  await nextTick()
+  dialogCard.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+}
 const openAdd = () => {
   form.value = { id: null, courseId: courses.value[0]?.id, studentId: students.value[0]?.id, score: null, examType: '期末考试', remark: '' }
   dialog.value = true
+  focusDialog()
 }
 const openEdit = s => {
   form.value = { id: s.id, courseId: s.courseId, studentId: s.studentId, score: s.score, examType: s.examType, remark: s.remark }
   dialog.value = true
+  focusDialog()
 }
 const onSave = async () => {
   if (form.value.id) await request.put('/scores', form.value)
@@ -116,3 +124,7 @@ const onDelete = async id => {
 }
 onMounted(() => { loadBase(); load() })
 </script>
+
+<style scoped>
+.dialog-title { margin-bottom: 12px; font-size: 16px; color: #1f2937; }
+</style>
