@@ -1,7 +1,7 @@
 # 前端镜像构建：先打包静态资源，再由 nginx 托管
 FROM node:22-alpine AS build
 WORKDIR /build
-COPY package.json ./
+COPY package.json package-lock.json ./
 RUN npm install --registry=https://registry.npmmirror.com
 COPY . .
 RUN npm run build

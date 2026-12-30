@@ -52,10 +52,38 @@ npm run dev
 
 ## 五、Docker 一键部署
 
+### 1. 前置条件
+- 已安装 Docker Desktop（Windows 需启用 WSL2），并确认右下角鲸鱼图标为运行状态。
+- 在项目根目录（含 `docker-compose.yml`）打开终端。
+
+### 2. 构建并启动三个容器
+
 ```bash
-docker-compose up -d --build
+docker compose up -d --build
 ```
-启动后浏览器访问前端服务 **http://localhost**（80 端口）。MySQL 会自动执行 `db/` 下的建表与数据脚本。
+
+- `mysql`：MySQL 8.4，首次启动自动执行 `schema.sql` 建库建表、`data.sql` 导入测试数据。
+- `backend`：Spring Boot 后端，8080 端口，等待 MySQL 健康检查通过后启动。
+- `frontend`：Nginx 托管前端静态资源，并将 `/api/` 反向代理到后端，80 端口。
+
+### 3. 查看容器状态
+
+```bash
+docker compose ps
+```
+
+三个容器均为 running（mysql 显示 healthy）后，浏览器访问 **http://localhost**（80 端口），使用上方演示账号登录即可。
+
+### 4. 停止与清理
+
+```bash
+docker compose down
+```
+
+### 5. 常见问题
+- 首次构建较慢：需要拉取基础镜像并下载 Maven / npm 依赖，请保持网络通畅。
+- 查看后端日志：`docker compose logs -f backend`；查看数据库日志：`docker compose logs -f mysql`。
+- 80、8080、3306 端口被占用时，先关闭占用程序，或在 `docker-compose.yml` 中修改端口映射。
 
 ## 六、主要功能
 
